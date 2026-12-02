@@ -54,7 +54,12 @@ export async function runwareChat(key, model, body) {
   };
   const b = { ...rest, model, max_tokens: max_completion_tokens };
   // 22 Kasım canlı ölçüm (src/rwprobe.js): Claude temperature'ı ve json_object'i reddediyor (sadece json_schema)
-  if (model.startsWith('anthropic:')) { delete b.temperature; if (b.response_format?.type === 'json_object') delete b.response_format; }
+  if (model.startsWith('anthropic:')) {
+    delete b.temperature; if (b.response_format?.type === 'json_object') delete b.response_format;
+    // Haiku uzun işlerde reasoning_effort 'none'a rağmen görünmeyen düşünme token'ı harcıyor (30 Kasım-2 Aralık:
+    // ön yazı 1400 tok'ta 504-953 krk, hakem 500 tok'ta 0 krk, bitiş=length → yedeğe düştü). Sınıra pay ekle.
+    if (b.max_tokens) b.max_tokens += 2000;
+  }
   try { return await send(b); } catch (e) {
     if (e.status === 400 && 'temperature' in b && /temperature/i.test(e.message)) { const { temperature, ...nb } = b; return send(nb); }
     // JSON modu desteklenmiyorsa onsuz bir kez daha dene (çıktıdaki JSON parseJSON ile ayıklanır)
