@@ -104,7 +104,8 @@ export async function mailTick(env, settings, { limit = 25 } = {}) {
     // Tek kelimelik adlar ("Translated", "Constructor") gövdede sıradan kelime olarak geçebilir: gönderen + konuda ara
     const head = ` ${normKey(`${m.from_name} ${m.subject} ${dom.replace(/\./g, ' ')}`)} `;
     const eligible = apps.filter((a) => (a.created_at || 0) - 5 * 60000 <= recvT);
-    const ATS_HOSTS = /greenhouse|lever|ashby|workable|recruitee|personio|teamtailor|breezy|smartrecruiters|himalayas|getonbrd|remoteok|djinni|jobicy|pstmrk|sendgrid|mailgun/i;
+    // İlan panoları da ortak alan adıdır: HN ilanının adresi news.ycombinator.com olduğu için YC'nin "Still looking for a job?" maili We The Flywheel başvurusuna bağlanmıştı (2 Aralık)
+    const ATS_HOSTS = /greenhouse|lever|ashby|workable|recruitee|personio|teamtailor|breezy|smartrecruiters|himalayas|getonbrd|remoteok|djinni|jobicy|pstmrk|sendgrid|mailgun|ycombinator|workatastartup|linkedin|wellfound|indeed|jobspresso|weworkremotely|nodesk|arbeitnow|torre|remotar|habr|landing/i;
     const app = eligible.find((a) => { const c = normKey(a.company); if (c.length <= 2) return false; return (c.includes(' ') ? hay : c.length <= 5 ? sender : head).includes(` ${c} `); })
       || eligible.find((a) => { const h = hostOf(a.apply_url || a.url).split('.').slice(-2, -1)[0]; return h && h.length > 3 && !ATS_HOSTS.test(h) && dom.includes(h); });
     // 2) Sınıflandır (başvuru bağlamıyla) + takip eylemi türü
@@ -274,7 +275,7 @@ export async function dailyDigest(env, settings) {
     ...(() => { const st = settings.source_stats?.stats || {}; const top = Object.entries(st).filter(([, v]) => v.attempts >= 3).sort((a, b) => b[1].sent - a[1].sent).slice(0, 8);
       return top.length ? ['', 'Kaynakların performansı (deneme → gönderilen → olumlu dönüş):', ...top.map(([k, v]) => `- ${k}: ${v.attempts} → ${v.sent} → ${v.positive}  (ağırlık ${settings.source_weights?.[k] ?? 1})`)] : []; })(),
     '', 'Senin bakman gerekebilecekler:', ...(acts.length ? acts.map((a) => `- ${a.title}${a.detail ? ` — ${clip(a.detail, 160)}` : ''}`) : ['- (yok)']),
-    '', `Dünkü yapay zekâ maliyeti: ${Number(cost.c || 0).toFixed(2)} $ (Cloudflare kredisinden).`,
+    '', `Dünkü yapay zekâ maliyeti: ${Number(cost.c || 0).toFixed(2)} $.`,
     '', 'Panel: ' + (settings.public_url || ''),
   ];
   await sendMail(env, settings, { to: settings.alert_email || settings.notify_email, subject: `İş ajanı günlük özet — ${dayKey()}`, text: lines.join('\n') });
